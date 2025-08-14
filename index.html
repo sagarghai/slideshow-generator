@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Slideshow Video Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #444;
+            font-size: 1.1rem;
+        }
+        
+        textarea, input[type="file"], input[type="number"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+        
+        textarea:focus, input[type="file"]:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+        
+        .slide-inputs {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        
+        .slide-input {
+            margin-bottom: 15px;
+        }
+        
+        .slide-input label {
+            font-size: 1rem;
+            color: #666;
+        }
+        
+        .slide-input input {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            display: block;
+            width: 100%;
+            margin: 20px 0;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #28a745, #20c997);
+        }
+        
+        .btn-secondary:hover {
+            box-shadow: 0 10px 25px rgba(40, 167, 69, 0.3);
+        }
+        
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-weight: 600;
+        }
+        
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .video-container {
+            text-align: center;
+            margin: 30px 0;
+        }
+        
+        video {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 AI Slideshow Generator</h1>
+        
+        <form id="slideshowForm">
+            <div class="form-group">
+                <label for="slideCount">Number of slides (1-10):</label>
+                <input type="number" id="slideCount" name="slideCount" min="1" max="10" value="5" required>
+            </div>
+            
+            <div id="slideInputs" class="slide-inputs">
+                <div class="slide-input">
+                    <label for="slide1">Slide 1 description:</label>
+                    <input type="text" id="slide1" name="slide1" placeholder="e.g., A beautiful sunset over mountains" required>
+                </div>
+                <div class="slide-input">
+                    <label for="slide2">Slide 2 description:</label>
+                    <input type="text" id="slide2" name="slide2" placeholder="e.g., A peaceful lake with reflections" required>
+                </div>
+                <div class="slide-input">
+                    <label for="slide3">Slide 3 description:</label>
+                    <input type="text" id="slide3" name="slide3" placeholder="e.g., A forest path in autumn" required>
+                </div>
+                <div class="slide-input">
+                    <label for="slide4">Slide 4 description:</label>
+                    <input type="text" id="slide4" name="slide4" placeholder="e.g., A city skyline at night" required>
+                </div>
+                <div class="slide-input">
+                    <label for="slide5">Slide 5 description:</label>
+                    <input type="text" id="slide5" name="slide5" placeholder="e.g., A field of flowers in spring" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="audioFile">Upload audio file (optional):</label>
+                <input type="file" id="audioFile" name="audioFile" accept="audio/*">
+                <small style="color: #666; font-size: 0.9rem;">If no audio is provided, each slide will be shown for 3 seconds</small>
+            </div>
+            
+            <button type="submit" class="btn" id="generateBtn">
+                🚀 Generate Slideshow
+            </button>
+        </form>
+        
+        <div id="status" class="status hidden"></div>
+        <div id="loadingSpinner" class="loading-spinner hidden"></div>
+        
+        <div id="videoContainer" class="video-container hidden">
+            <h3>Your slideshow is ready!</h3>
+            <video id="generatedVideo" controls></video>
+            <button id="downloadBtn" class="btn btn-secondary">
+                📥 Download Video
+            </button>
+        </div>
+    </div>
+    
+    <script>
+        const form = document.getElementById('slideshowForm');
+        const slideCountInput = document.getElementById('slideCount');
+        const slideInputsContainer = document.getElementById('slideInputs');
+        const statusDiv = document.getElementById('status');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const videoContainer = document.getElementById('videoContainer');
+        const generatedVideo = document.getElementById('generatedVideo');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const generateBtn = document.getElementById('generateBtn');
+        
+        let currentVideoBlob = null;
+        
+        slideCountInput.addEventListener('change', updateSlideInputs);
+        
+        function updateSlideInputs() {
+            const count = parseInt(slideCountInput.value);
+            const existing = slideInputsContainer.children.length;
+            
+            if (count > existing) {
+                for (let i = existing + 1; i <= count; i++) {
+                    const div = document.createElement('div');
+                    div.className = 'slide-input';
+                    div.innerHTML = `
+                        <label for="slide${i}">Slide ${i} description:</label>
+                        <input type="text" id="slide${i}" name="slide${i}" placeholder="e.g., Describe what you want to see in this slide" required>
+                    `;
+                    slideInputsContainer.appendChild(div);
+                }
+            } else if (count < existing) {
+                while (slideInputsContainer.children.length > count) {
+                    slideInputsContainer.removeChild(slideInputsContainer.lastChild);
+                }
+            }
+        }
+        
+        function showStatus(message, type) {
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.classList.remove('hidden');
+        }
+        
+        function hideStatus() {
+            statusDiv.classList.add('hidden');
+        }
+        
+        function showLoading(show) {
+            if (show) {
+                loadingSpinner.classList.remove('hidden');
+                generateBtn.disabled = true;
+            } else {
+                loadingSpinner.classList.add('hidden');
+                generateBtn.disabled = false;
+            }
+        }
+        
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            showLoading(true);
+            hideStatus();
+            videoContainer.classList.add('hidden');
+            
+            const formData = new FormData();
+            const slideCount = parseInt(slideCountInput.value);
+            
+            for (let i = 1; i <= slideCount; i++) {
+                const slideInput = document.getElementById(`slide${i}`);
+                if (slideInput && slideInput.value.trim()) {
+                    formData.append(`slide${i}`, slideInput.value.trim());
+                }
+            }
+            
+            const audioFile = document.getElementById('audioFile').files[0];
+            if (audioFile) {
+                formData.append('audio', audioFile);
+            }
+            
+            formData.append('slideCount', slideCount);
+            
+            try {
+                showStatus('Generating images with AI...', 'loading');
+                
+                const response = await fetch('/generate-slideshow', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Server error: ${response.status}`);
+                }
+                
+                showStatus('Creating your video slideshow...', 'loading');
+                
+                const blob = await response.blob();
+                currentVideoBlob = blob;
+                
+                const videoUrl = URL.createObjectURL(blob);
+                generatedVideo.src = videoUrl;
+                
+                showLoading(false);
+                hideStatus();
+                showStatus('Slideshow created successfully!', 'success');
+                videoContainer.classList.remove('hidden');
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showLoading(false);
+                showStatus(`Error: ${error.message}`, 'error');
+            }
+        });
+        
+        downloadBtn.addEventListener('click', () => {
+            if (currentVideoBlob) {
+                const url = URL.createObjectURL(currentVideoBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `slideshow-${Date.now()}.mp4`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+        });
+        
+        updateSlideInputs();
+    </script>
+</body>
+</html>
